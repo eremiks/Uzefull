@@ -12,7 +12,8 @@ scheduler = AsyncIOScheduler()
 
 
 def start_scheduler() -> None:
-    scheduler.start()
+    if not scheduler.running:
+        scheduler.start()
     logger.info("Scheduler started")
 
 

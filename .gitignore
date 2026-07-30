@@ -11,3 +11,27 @@ venv/
 *.log
 sessions/
 plugins/
+# Python cache & coverage
+.coverage
+.pytest_cache/
+htmlcov/
+
+# Virtual environments
+.venv/
+
+# Environment
+.env
+
+# AI / generated artifacts
+.agents/
+graphify-out/
+
+# Telegram
+*.session
+*.session-journal
+
+# Additional database formats
+*.sqlite3
+
+# macOS
+.DS_Store

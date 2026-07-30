@@ -1,42 +1,68 @@
-# UserBot Framework
+# ⚡ Uzefull Userbot (v0.1.0)
 
-A clean-architecture, modular Telegram userbot framework built with Python 3.12+, Telethon, SQLAlchemy, APScheduler, aiohttp, and Loguru.
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Framework: Telethon](https://img.shields.io/badge/Framework-Telethon%202.0-blueviolet.svg)](https://github.com/LonamiWebs/Telethon)
+[![Architecture: Modular](https://img.shields.io/badge/Architecture-Modular%20%26%20Extensible-success.svg)](#architecture)
 
-## Phase 1: Core Architecture
+**Uzefull** is a modern, high-performance, modular Telegram userbot framework designed with clean architecture, robust security, hot reloading, and zero-compromise developer experience.
 
-This initial phase includes:
+---
 
-- Package structure and clean architecture layout
-- Configuration via `pydantic-settings`
-- Telethon client wrapper and command dispatcher
-- Module discovery and dynamic loading
-- SQLAlchemy async database support with model definitions
-- APScheduler integration
-- Loguru logging setup
-- Built-in `PingModule`
-- Root entrypoint at `main.py`
+## 🌟 Key Features
 
-## Getting Started
+* 🚀 **Modular Base Architecture**: Self-contained `BaseModule` extensions with auto-registering `@command` and priority `@listener` hooks.
+* 🛡️ **Security Ecosystem**: Built-in PM Gatekeeper (`.pmsecurity`), dynamic user/chat blacklists & whitelists, and rate-limiting middleware.
+* 🔄 **Hot Reloading & Plugin Management**: Install (`.install`), uninstall (`.uninstall`), enable (`.enable`), or disable (`.disable`) modules on the fly without restarting.
+* 📊 **Media & Progress Tracking**: `ProgressTracker` callback with real-time transfer speeds, ETA, and progress bar visualization.
+* 🤖 **AI Integrations**: Native LLM text generation (`.ai`, `.ask`) and text summarization (`.summarize`).
+* 📦 **Backup & Migration**: Full database settings exporter (`.backup`) and importer (`.restore`).
+* 💻 **System & File Management**: Execution terminal (`.sh`), directory navigation (`.ls`, `.cat`, `.pwd`, `.mkdir`, `.rm`), and hardware metrics (`.sysinfo`).
 
-1. Install dependencies:
-   ```bash
-   python -m pip install -r requirements.txt
-   ```
+---
 
-2. Set environment variables for the first run:
-   - `TG_API_ID`
-   - `TG_API_HASH`
-   - `BOT_OWNER_ID` (optional)
-   - `DATABASE_URL` (defaults to `sqlite+aiosqlite:///userbot.db`)
+## ⚡ Quick Start
 
-3. Run the bot:
-   ```bash
-   python main.py
-   ```
+### 1. Standard Installation
 
-## Architecture
+```bash
+# Clone the repository
+git clone https://github.com/eremiks/Uzefull.git
+cd Uzefull
 
-- `userbot/core/` contains infrastructure services and startup orchestration.
-- `userbot/modules/` contains self-contained capabilities that can be discovered and loaded at runtime.
-- `userbot/database/` contains SQLAlchemy schema definitions and database helpers.
-- `tests/` contains unit tests for the framework core.
+# Create virtual environment and install
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -e .
+
+# Copy environment settings
+cp .env.example .env
+```
+
+Edit `.env` to include your Telegram `API_ID` and `API_HASH` (obtained from [my.telegram.org](https://my.telegram.org)).
+
+Launch the userbot:
+```bash
+python -m userbot.core.startup
+```
+
+### 2. Docker Deployment
+
+```bash
+docker-compose up -d
+```
+
+---
+
+## 📚 Documentation
+
+* 🔌 [Plugin Authoring Guide](docs/PLUGINS.md)
+* 🏛️ [Architecture Deep-Dive](docs/ARCHITECTURE.md)
+* 🤝 [Contributing Guidelines](docs/CONTRIBUTING.md)
+* 📜 [Changelog](CHANGELOG.md)
+
+---
+
+## 🛡️ License
+
+Uzefull is open-source software licensed under the [MIT License](LICENSE).

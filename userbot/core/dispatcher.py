@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import inspect
+import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Coroutine
 
@@ -8,8 +8,15 @@ from telethon import events
 
 from userbot.core.config import settings
 from userbot.core.logger import logger
-from userbot.core.permissions import has_permission
+from userbot.core.permissions import has_permission, is_sudo
 from userbot.core.security import PermissionLevel
+
+_rate_limit_records: dict[tuple[int, str], float] = {}
+
+
+def reset_rate_limit_records() -> None:
+    _rate_limit_records.clear()
+
 
 
 @dataclass
@@ -17,6 +24,8 @@ class CommandMetadata:
     name: str
     aliases: list[str] = field(default_factory=list)
     description: str = ""
+    category: str = "General"
+    usage: str = ""
     permission: PermissionLevel = PermissionLevel.MEMBER
     owner_only: bool = False
     sudo_allowed: bool = False
@@ -57,14 +66,74 @@ class CommandRegistry:
     def get_metadata(self, name: str) -> CommandMetadata | None:
         return self.metadata.get(name)
 
-    def get(self, name: str) -> Callable[..., Coroutine[Any, Any, Any]] | None:
-        return self.commands.get(name)
-
-    def get_metadata(self, name: str) -> CommandMetadata | None:
-        return self.metadata.get(name)
-
 
 registry = CommandRegistry()
+
+
+MiddlewareFunc = Callable[[events.NewMessage.Event], Coroutine[Any, Any, bool]]
+
+
+class MiddlewareRegistry:
+    def __init__(self) -> None:
+        self.middlewares: list[MiddlewareFunc] = []
+
+    def register(self, func: MiddlewareFunc) -> None:
+        if func not in self.middlewares:
+            self.middlewares.append(func)
+            logger.debug("Registered middleware %s", getattr(func, "__name__", str(func)))
+
+    def unregister(self, func: MiddlewareFunc) -> None:
+        self.middlewares = [m for m in self.middlewares if m != func]
+        logger.debug("Unregistered middleware %s", getattr(func, "__name__", str(func)))
+
+    async def process(self, event: events.NewMessage.Event) -> bool:
+        for middleware in list(self.middlewares):
+            try:
+                allowed = await middleware(event)
+                if not allowed:
+                    return False
+            except Exception as exc:
+                logger.exception("Error in middleware %s: %s", getattr(middleware, "__name__", str(middleware)), exc)
+                return False
+        return True
+
+
+middleware_registry = MiddlewareRegistry()
+
+
+class EventListenerRegistry:
+    def __init__(self) -> None:
+        self.listeners: list[tuple[int, Any, Callable[..., Coroutine[Any, Any, Any]]]] = []
+
+    def register(self, event_type: Any, handler: Callable[..., Coroutine[Any, Any, Any]], priority: int = 50) -> None:
+        self.listeners.append((priority, event_type, handler))
+        self.listeners.sort(key=lambda x: x[0], reverse=True)
+        logger.debug("Registered listener %s for %s (priority %d)", getattr(handler, "__name__", str(handler)), event_type, priority)
+
+    def unregister(self, handler: Callable[..., Coroutine[Any, Any, Any]]) -> None:
+        self.listeners = [item for item in self.listeners if item[2] != handler]
+
+    async def dispatch(self, event: events.NewMessage.Event) -> None:
+        for priority, event_type, handler in list(self.listeners):
+            try:
+                if event_type is None or isinstance(event, event_type):
+                    await handler(event)
+            except Exception as exc:
+                logger.exception("Error in event listener %s: %s", getattr(handler, "__name__", str(handler)), exc)
+
+
+listener_registry = EventListenerRegistry()
+
+
+def listener(event_type: Any = events.NewMessage, priority: int = 50) -> Callable[[Callable[..., Coroutine[Any, Any, Any]]], Callable[..., Coroutine[Any, Any, Any]]]:
+    def decorator(func: Callable[..., Coroutine[Any, Any, Any]]) -> Callable[..., Coroutine[Any, Any, Any]]:
+        setattr(func, "__event_listener__", (event_type, priority))
+        if _should_register_function(func):
+            listener_registry.register(event_type, func, priority=priority)
+        return func
+
+    return decorator
+
 
 
 def _should_register_function(func: Callable[..., Coroutine[Any, Any, Any]]) -> bool:
@@ -72,6 +141,7 @@ def _should_register_function(func: Callable[..., Coroutine[Any, Any, Any]]) -> 
     if "<locals>" in qualname:
         return True
     return "." not in qualname
+
 
 
 def command(name: str, aliases: list[str] | None = None, description: str = "", permission: PermissionLevel = PermissionLevel.MEMBER, **kwargs: Any) -> Callable[[Callable[..., Coroutine[Any, Any, Any]]], Callable[..., Coroutine[Any, Any, Any]]]:
@@ -125,10 +195,12 @@ def rate_limit(seconds: int) -> Callable[[Callable[..., Coroutine[Any, Any, Any]
         if metadata is None:
             metadata = CommandMetadata(name=func.__name__)
         metadata.rate_limit = seconds
+        metadata.cooldown = seconds
         setattr(func, "__command_metadata__", metadata)
         return func
 
     return decorator
+
 
 
 def cooldown(seconds: int) -> Callable[[Callable[..., Coroutine[Any, Any, Any]]], Callable[..., Coroutine[Any, Any, Any]]]:
@@ -158,11 +230,23 @@ def _check_context(event: events.NewMessage.Event, metadata: CommandMetadata) ->
         return False
     if metadata.group_only and not event.is_group:
         return False
+    if metadata.admin_required and not (event.is_channel or event.is_group):
+        return False
     return True
 
 
-def _check_rate_limit(_: int, __: CommandMetadata) -> bool:
+def _check_rate_limit(user_id: int, metadata: CommandMetadata) -> bool:
+    limit = metadata.rate_limit or metadata.cooldown
+    if not limit:
+        return True
+    now = time.time()
+    key = (user_id, metadata.name)
+    last_called = _rate_limit_records.get(key, 0.0)
+    if now - last_called < limit:
+        return False
+    _rate_limit_records[key] = now
     return True
+
 
 
 def check_permission(user_id: int, metadata: CommandMetadata) -> bool:
@@ -170,20 +254,44 @@ def check_permission(user_id: int, metadata: CommandMetadata) -> bool:
 
 
 async def handle_event(event: events.NewMessage.Event) -> None:
-    if not event.out:
+    sender_id = event.sender_id or 0
+
+    if not await middleware_registry.process(event):
         return
 
-    text = event.raw_text.strip()
-    if not text.startswith(settings.command_prefix):
+    await listener_registry.dispatch(event)
+
+
+    if not event.out and not is_sudo(sender_id):
         return
 
-    command_name, *args = text[len(settings.command_prefix) :].split()
+    text = getattr(event, "raw_text", None) or getattr(event, "text", "") or ""
+    text = text.strip()
+
+    from userbot.core.database import SettingsService
+    prefix = await SettingsService.get_prefix()
+
+    if not text.startswith(prefix):
+        return
+
+    parts = text[len(prefix) :].split()
+    if not parts:
+        return
+    command_name, *args = parts
+
+    alias_target = await SettingsService.get(f"alias_{command_name}")
+    if alias_target:
+        alias_parts = alias_target.split()
+        command_name = alias_parts[0]
+        args = alias_parts[1:] + args
+
     handler = registry.get(command_name)
     metadata = registry.get_metadata(command_name)
+
     if not handler or not metadata:
         return
 
-    if not check_permission(event.sender_id or 0, metadata):
+    if not check_permission(sender_id, metadata):
         await event.reply("You do not have permission to run this command.")
         return
 
@@ -191,5 +299,17 @@ async def handle_event(event: events.NewMessage.Event) -> None:
         await event.reply("This command cannot be used in this context.")
         return
 
-    logger.info("Executing command %s from %s", command_name, event.sender_id)
-    await handler(event, *args)
+    if not _check_rate_limit(sender_id, metadata):
+        await event.reply(f"Please wait before using `{command_name}` again.")
+        return
+
+    logger.info("Executing command %s from %s", command_name, sender_id)
+    try:
+        await handler(event, *args)
+    except Exception as exc:
+        logger.exception("Error executing command %s: %s", command_name, exc)
+        try:
+            await event.reply(f"❌ **Error executing `{command_name}`:** `{exc}`")
+        except Exception:
+            pass
+

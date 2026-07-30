@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  uzefull:
+    build: .
+    container_name: uzefull_userbot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./sessions:/app/sessions
+      - ./plugins:/app/plugins
+      - ./downloads:/app/downloads
+      - ./uzefull.db:/app/uzefull.db

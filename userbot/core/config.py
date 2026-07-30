@@ -25,6 +25,9 @@ class BotSettings(BaseSettings):
     plugins_dir: str = "plugins"
     log_file: str = "userbot.log"
     locale: str = "en"
+    sudo_user_ids: list[int] = []
+    whitelist_user_ids: Optional[list[int]] = None
+    blacklist_user_ids: list[int] = []
 
 
 settings = BotSettings()

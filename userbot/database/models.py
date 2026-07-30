@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import Boolean, Column, DateTime, Integer, String, Text
 from sqlalchemy.orm import declarative_base
@@ -17,7 +17,7 @@ class ModuleRecord(Base):
     version = Column(String(32), nullable=True)
     author = Column(String(128), nullable=True)
     description = Column(Text, nullable=True)
-    loaded_at = Column(DateTime, default=datetime.utcnow)
+    loaded_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
 
 class SettingsRecord(Base):
@@ -26,4 +26,5 @@ class SettingsRecord(Base):
     id = Column(Integer, primary_key=True)
     key = Column(String(128), unique=True, nullable=False)
     value = Column(Text, nullable=False)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
+

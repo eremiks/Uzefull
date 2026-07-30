@@ -1,0 +1,15 @@
+[Unit]
+Description=Uzefull Telegram Userbot Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/uzefull
+ExecStart=/usr/bin/python3 -m userbot.core.startup
+Restart=always
+RestartSec=5
+EnvironmentFile=/opt/uzefull/.env
+
+[Install]
+WantedBy=multi-user.target
