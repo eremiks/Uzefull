@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from telethon import events
 
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.modules.base import BaseModule
+
 
 
 class EvalModule(BaseModule):
@@ -23,6 +24,7 @@ class EvalModule(BaseModule):
         code = " ".join(args)
         try:
             result = eval(code)
-            await event.reply(f"Result: {result}")
+            await respond(event, f"Result: `{result}`")
         except Exception as exc:
-            await event.reply(f"Error: {exc}")
+            await respond(event, f"Error: `{exc}`")
+

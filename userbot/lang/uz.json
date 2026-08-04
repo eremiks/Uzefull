@@ -1,0 +1,13 @@
+{
+  "modules_header": "📖 **Uzefull Modullari**",
+  "modules_footer": "💡 *Batafsil ma'lumot uchun `{prefix}help <modul>` yozing.*",
+  "no_permission": "Ushbu buyruqni bajarish uchun sizda ruxsat yo'q.",
+  "context_invalid": "Ushbu buyruq bu kontekstda ishlatilmaydi.",
+  "cooldown_wait": "`{command}` buyrug'ini qayta ishlatishdan oldin kuting.",
+  "module_not_found": "❌ `{query}` bo'yicha hech qanday modul yoki buyruq topilmadi.",
+  "author": "Muallif",
+  "version": "Versiya",
+  "description": "Ma'lumot",
+  "commands": "Buyruqlar",
+  "examples": "Misollar"
+}

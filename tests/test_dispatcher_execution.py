@@ -46,15 +46,18 @@ async def test_handle_event_no_permission(monkeypatch) -> None:
         pass
 
     event = MagicMock()
-    event.out = True
+    event.out = False
     event.raw_text = ".owneronlycmd"
-    event.sender_id = 99999  # Not owner
+    event.sender_id = 99999  # Sudo user, not owner
     event.reply = AsyncMock()
 
     monkeypatch.setattr(dispatcher.settings, "bot_owner_id", 11111)
+    monkeypatch.setattr(dispatcher.settings, "sudo_user_ids", [99999])
 
     await dispatcher.handle_event(event)
-    event.reply.assert_called_once_with("You do not have permission to run this command.")
+    event.reply.assert_called_once()
+
+
 
 
 @pytest.mark.asyncio

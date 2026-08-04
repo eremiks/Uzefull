@@ -3,7 +3,7 @@ from __future__ import annotations
 from telethon import events
 
 from userbot.core.database import SettingsService, async_session
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.core.security import PermissionLevel
 from userbot.modules.base import BaseModule
 
@@ -23,27 +23,27 @@ class AliasModule(BaseModule):
     @command("alias", description="Create a custom command alias", permission=PermissionLevel.OWNER)
     async def add_alias_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
         if len(args) < 2:
-            await event.reply("Usage: `.alias <alias_name> <target_command>` (e.g. `.alias p ping`)")
+            await respond(event, "Usage: `.alias <alias_name> <target_command>` (e.g. `.alias p ping`)")
             return
 
         alias_name = args[0].lower()
         target = " ".join(args[1:])
 
         await SettingsService.set(f"alias_{alias_name}", target)
-        await event.reply(f"✅ Alias `. {alias_name}` mapped to `{target}`.")
+        await respond(event, f"✅ Alias `. {alias_name}` mapped to `{target}`.")
 
     @command("unalias", description="Remove a command alias", permission=PermissionLevel.OWNER)
     async def del_alias_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
         if not args:
-            await event.reply("Usage: `.unalias <alias_name>`")
+            await respond(event, "Usage: `.unalias <alias_name>`")
             return
 
         alias_name = args[0].lower()
         deleted = await SettingsService.delete(f"alias_{alias_name}")
         if deleted:
-            await event.reply(f"🗑️ Alias `{alias_name}` removed.")
+            await respond(event, f"🗑️ Alias `{alias_name}` removed.")
         else:
-            await event.reply(f"ℹ️ Alias `{alias_name}` not found.")
+            await respond(event, f"ℹ️ Alias `{alias_name}` not found.")
 
     @command("aliases", description="List all custom command aliases")
     async def list_aliases_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
@@ -56,8 +56,9 @@ class AliasModule(BaseModule):
             records = res.scalars().all()
 
         if not records:
-            await event.reply("ℹ️ No custom aliases defined.")
+            await respond(event, "ℹ️ No custom aliases defined.")
             return
 
         lines = [f"• `{rec.key.replace('alias_', '')}` ➜ `{rec.value}`" for rec in records]
-        await event.reply(f"🔗 **Command Aliases ({len(records)}):**\n\n" + "\n".join(lines))
+        await respond(event, f"🔗 **Command Aliases ({len(records)}):**\n\n" + "\n".join(lines))
+

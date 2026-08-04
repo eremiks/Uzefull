@@ -5,8 +5,10 @@ from userbot.modules.session import SessionModule
 
 @pytest.mark.asyncio
 async def test_session_module_list_empty(tmp_path, monkeypatch) -> None:
+    empty_dir = tmp_path / "empty_sessions"
+    empty_dir.mkdir(parents=True, exist_ok=True)
     mod = SessionModule()
-    mod.manager.session_dir = tmp_path
+    mod.manager.sessions_dir = empty_dir
     event = MagicMock()
     event.reply = AsyncMock()
 
@@ -14,10 +16,11 @@ async def test_session_module_list_empty(tmp_path, monkeypatch) -> None:
     event.reply.assert_called_once_with("No sessions available")
 
 
+
 @pytest.mark.asyncio
 async def test_session_module_add_and_remove(tmp_path, monkeypatch) -> None:
     mod = SessionModule()
-    mod.manager.session_dir = tmp_path
+    mod.manager.sessions_dir = tmp_path
     event = MagicMock()
     event.reply = AsyncMock()
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 from telethon import events
 
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.modules.base import BaseModule
 
 
@@ -21,6 +21,7 @@ class RestartModule(BaseModule):
 
     @command("restart", aliases=["reboot"], description="Restart the bot")
     async def restart(self, event: events.NewMessage.Event, *args: str) -> None:
-        await event.reply("Restarting...")
+        await respond(event, "Restarting...")
         await asyncio.sleep(0.5)
         raise SystemExit("Restart requested")
+

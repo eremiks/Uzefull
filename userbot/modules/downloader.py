@@ -7,7 +7,7 @@ from pathlib import Path
 import aiohttp
 from telethon import events
 
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.core.logger import logger
 from userbot.core.security import PermissionLevel
 from userbot.core.utils import ProgressTracker, format_bytes
@@ -30,8 +30,9 @@ class DownloaderModule(BaseModule):
 
     @command("download", aliases=["dl"], description="Download Telegram media or file URL", usage=".download [url / reply]", permission=PermissionLevel.OWNER)
     async def download_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
-        status_msg = await event.reply("⏳ **Preparing download...**")
+        status_msg = await respond(event, "⏳ **Preparing download...**")
         start_time = time.time()
+
 
         # Download Telegram media if reply
         if event.is_reply:
@@ -94,16 +95,17 @@ class DownloaderModule(BaseModule):
     @command("upload", aliases=["ul"], description="Upload local file to chat", usage=".upload <filepath>", permission=PermissionLevel.OWNER)
     async def upload_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
         if not args:
-            await event.reply("Usage: `.upload <filepath>`")
+            await respond(event, "Usage: `.upload <filepath>`")
             return
 
         file_path = Path(" ".join(args))
         if not file_path.exists():
-            await event.reply(f"❌ File `{file_path}` does not exist.")
+            await respond(event, f"❌ File `{file_path}` does not exist.")
             return
 
-        status_msg = await event.reply(f"⏳ **Preparing upload for `{file_path.name}`...**")
+        status_msg = await respond(event, f"⏳ **Preparing upload for `{file_path.name}`...**")
         start_time = time.time()
+
 
         try:
             tracker = ProgressTracker(status_msg, action_title=f"Uploading {file_path.name}")

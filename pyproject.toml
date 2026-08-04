@@ -24,7 +24,8 @@ classifiers = [
     "Topic :: Communications :: Chat",
 ]
 dependencies = [
-    "telethon>=2.0.0",
+    "telethon>=1.35.0",
+
     "SQLAlchemy>=2.0.0",
     "alembic>=1.10.0",
     "apscheduler>=3.10.0",

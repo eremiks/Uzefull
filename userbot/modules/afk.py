@@ -4,12 +4,14 @@ import time
 from telethon import events
 
 from userbot.core.database import SettingsService
-from userbot.core.dispatcher import command, listener
+from userbot.core.dispatcher import command, listener, respond
 from userbot.core.security import PermissionLevel
 from userbot.modules.base import BaseModule
 
 
+
 class AFKModule(BaseModule):
+
     name = "AFK"
     version = "1.0"
     author = "Uzefull Team"
@@ -35,12 +37,12 @@ class AFKModule(BaseModule):
         await SettingsService.set("afk_status", "1")
         await SettingsService.set("afk_reason", reason)
 
-        await event.reply(f"🌙 **AFK Mode Enabled**\n**Reason:** `{reason}`")
+        await respond(event, f"🌙 **AFK Mode Enabled**\n**Reason:** `{reason}`")
 
     @command("unafk", description="Turn off AFK status", permission=PermissionLevel.OWNER)
     async def unafk_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
         if not AFKModule._afk_active:
-            await event.reply("ℹ️ You are not currently AFK.")
+            await respond(event, "ℹ️ You are not currently AFK.")
             return
 
         elapsed = time.time() - AFKModule._afk_time
@@ -51,7 +53,8 @@ class AFKModule(BaseModule):
         mins, secs = divmod(int(elapsed), 60)
         hours, mins = divmod(mins, 60)
         time_str = f"{hours}h {mins}m {secs}s" if hours else f"{mins}m {secs}s"
-        await event.reply(f"☀️ **Back Online!** You were AFK for `{time_str}`.")
+        await respond(event, f"☀️ **Back Online!** You were AFK for `{time_str}`.")
+
 
     @listener(events.NewMessage)
     async def afk_listener(self, event: events.NewMessage.Event) -> None:

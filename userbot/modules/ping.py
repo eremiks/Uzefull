@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from telethon import events
 
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.modules.base import BaseModule
 
 
@@ -20,4 +20,5 @@ class PingModule(BaseModule):
 
     @command("ping", aliases=["p"], description="Reply with Pong")
     async def ping(self, event: events.NewMessage.Event, *args: str) -> None:
-        await event.reply("Pong")
+        await respond(event, "Pong")
+

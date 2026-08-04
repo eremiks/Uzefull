@@ -2,7 +2,8 @@
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Framework: Telethon](https://img.shields.io/badge/Framework-Telethon%202.0-blueviolet.svg)](https://github.com/LonamiWebs/Telethon)
+[![Framework: Telethon](https://img.shields.io/badge/Framework-Telethon%201.35%2B-blueviolet.svg)](https://github.com/LonamiWebs/Telethon)
+
 [![Architecture: Modular](https://img.shields.io/badge/Architecture-Modular%20%26%20Extensible-success.svg)](#architecture)
 
 **Uzefull** is a modern, high-performance, modular Telegram userbot framework designed with clean architecture, robust security, hot reloading, and zero-compromise developer experience.

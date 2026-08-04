@@ -1,0 +1,13 @@
+{
+  "modules_header": "📖 **Uzefull Modules**",
+  "modules_footer": "💡 *Type `{prefix}help <module>` for detailed info.*",
+  "no_permission": "You do not have permission to run this command.",
+  "context_invalid": "This command cannot be used in this context.",
+  "cooldown_wait": "Please wait before using `{command}` again.",
+  "module_not_found": "❌ No module or command found matching `{query}`.",
+  "author": "Author",
+  "version": "Version",
+  "description": "Description",
+  "commands": "Commands",
+  "examples": "Examples"
+}

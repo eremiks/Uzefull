@@ -5,12 +5,14 @@ from typing import Optional
 from userbot.core.config import settings
 
 
-def is_owner(user_id: int) -> bool:
+def is_owner(user_id: int, is_outgoing: bool = False) -> bool:
+    if is_outgoing:
+        return True
     return settings.bot_owner_id is not None and settings.bot_owner_id == user_id
 
 
-def is_sudo(user_id: int) -> bool:
-    if is_owner(user_id):
+def is_sudo(user_id: int, is_outgoing: bool = False) -> bool:
+    if is_outgoing or is_owner(user_id, is_outgoing):
         return True
     return user_id in (settings.sudo_user_ids or [])
 
@@ -36,8 +38,8 @@ async def async_is_blacklisted(user_id: int, chat_id: int | None = None) -> bool
     return False
 
 
-async def async_is_whitelisted(user_id: int) -> bool:
-    if is_owner(user_id) or is_sudo(user_id):
+async def async_is_whitelisted(user_id: int, is_outgoing: bool = False) -> bool:
+    if is_outgoing or is_owner(user_id, is_outgoing) or is_sudo(user_id, is_outgoing):
         return True
     if is_whitelisted(user_id):
         return True
@@ -45,16 +47,19 @@ async def async_is_whitelisted(user_id: int) -> bool:
     return await SettingsService.get_user(user_id, "whitelisted") == "1"
 
 
-def has_permission(user_id: int, level: str) -> bool:
+def has_permission(user_id: int, level: str, is_outgoing: bool = False) -> bool:
+    if is_outgoing:
+        return True
     if is_blacklisted(user_id):
         return False
     if level == "owner":
-        return is_owner(user_id)
+        return is_owner(user_id, is_outgoing)
     if level == "sudo":
-        return is_sudo(user_id)
+        return is_sudo(user_id, is_outgoing)
     if level == "member":
         return is_whitelisted(user_id)
     return True
+
 
 
 async def security_middleware(event: any) -> bool:

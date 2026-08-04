@@ -6,7 +6,7 @@ from pathlib import Path
 from telethon import events
 
 from userbot.core.database import SettingsService, async_session
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.core.logger import logger
 from userbot.core.security import PermissionLevel
 from userbot.modules.base import BaseModule
@@ -29,7 +29,8 @@ class BackupModule(BaseModule):
         from sqlalchemy import select
         from userbot.database.models import SettingsRecord
 
-        status_msg = await event.reply("⏳ **Creating backup...**")
+        status_msg = await respond(event, "⏳ **Creating backup...**")
+
 
         async with async_session() as session:
             stmt = select(SettingsRecord)
@@ -61,16 +62,17 @@ class BackupModule(BaseModule):
     @command("restore", aliases=["importsettings"], description="Restore settings from backup JSON file reply", permission=PermissionLevel.OWNER)
     async def restore_cmd(self, event: events.NewMessage.Event, *args: str) -> None:
         if not event.is_reply:
-            await event.reply("❌ Reply to a valid backup `.json` document to restore settings.")
+            await respond(event, "❌ Reply to a valid backup `.json` document to restore settings.")
             return
 
         reply = await event.get_reply_message()
         if not reply or not reply.media or not getattr(reply.media, "document", None):
-            await event.reply("❌ Replied message does not contain a document file.")
+            await respond(event, "❌ Replied message does not contain a document file.")
             return
 
-        status_msg = await event.reply("⏳ **Restoring settings...**")
+        status_msg = await respond(event, "⏳ **Restoring settings...**")
         temp_file = Path("restore_temp.json")
+
 
         try:
             await reply.download_media(file=temp_file)

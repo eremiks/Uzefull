@@ -249,26 +249,36 @@ def _check_rate_limit(user_id: int, metadata: CommandMetadata) -> bool:
 
 
 
-def check_permission(user_id: int, metadata: CommandMetadata) -> bool:
-    return has_permission(user_id, metadata.permission.value)
+async def respond(event: events.NewMessage.Event, text: str, **kwargs: Any) -> Any:
+    if getattr(event, "out", False):
+        try:
+            return await event.edit(text, **kwargs)
+        except Exception:
+            return await event.reply(text, **kwargs)
+    return await event.reply(text, **kwargs)
+
+
+def check_permission(user_id: int, metadata: CommandMetadata, is_outgoing: bool = False) -> bool:
+    return has_permission(user_id, metadata.permission.value, is_outgoing=is_outgoing)
 
 
 async def handle_event(event: events.NewMessage.Event) -> None:
     sender_id = event.sender_id or 0
+    is_outgoing = getattr(event, "out", False)
 
     if not await middleware_registry.process(event):
         return
 
     await listener_registry.dispatch(event)
 
-
-    if not event.out and not is_sudo(sender_id):
+    if not is_outgoing and not is_sudo(sender_id, is_outgoing=False):
         return
 
     text = getattr(event, "raw_text", None) or getattr(event, "text", "") or ""
     text = text.strip()
 
     from userbot.core.database import SettingsService
+    from userbot.core.i18n import get_text
     prefix = await SettingsService.get_prefix()
 
     if not text.startswith(prefix):
@@ -291,16 +301,16 @@ async def handle_event(event: events.NewMessage.Event) -> None:
     if not handler or not metadata:
         return
 
-    if not check_permission(sender_id, metadata):
-        await event.reply("You do not have permission to run this command.")
+    if not check_permission(sender_id, metadata, is_outgoing=is_outgoing):
+        await respond(event, get_text("no_permission"))
         return
 
     if not _check_context(event, metadata):
-        await event.reply("This command cannot be used in this context.")
+        await respond(event, get_text("context_invalid"))
         return
 
     if not _check_rate_limit(sender_id, metadata):
-        await event.reply(f"Please wait before using `{command_name}` again.")
+        await respond(event, get_text("cooldown_wait", command=command_name))
         return
 
     logger.info("Executing command %s from %s", command_name, sender_id)
@@ -309,7 +319,8 @@ async def handle_event(event: events.NewMessage.Event) -> None:
     except Exception as exc:
         logger.exception("Error executing command %s: %s", command_name, exc)
         try:
-            await event.reply(f"❌ **Error executing `{command_name}`:** `{exc}`")
+            await respond(event, f"❌ **Error executing `{command_name}`:** `{exc}`")
         except Exception:
             pass
+
 

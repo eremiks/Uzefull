@@ -115,8 +115,8 @@ async def test_enhanced_help_module() -> None:
 
     # Help all
     await mod.help_cmd(event)
-    event.reply.assert_called_once()
-    assert "Loaded Modules" in event.reply.call_args[0][0]
+    assert "Uzefull Modules" in (event.reply.call_args[0][0] if event.reply.call_args else event.edit.call_args[0][0])
+
 
     # Help command
     event.reply.reset_mock()

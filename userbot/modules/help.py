@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from telethon import events
 
-from userbot.core.dispatcher import command, registry
+from userbot.core.dispatcher import command, registry, respond
+from userbot.core.i18n import get_text
 from userbot.core.loader import module_loader
 from userbot.modules.base import BaseModule
 
@@ -39,7 +40,7 @@ class HelpModule(BaseModule):
             await self._show_command_help(event, metadata)
             return
 
-        await event.reply(f"❌ No module or command found matching `{query}`.")
+        await respond(event, get_text("module_not_found", query=query))
 
     async def _show_all_modules(self, event: events.NewMessage.Event) -> None:
         prefix = "."
@@ -49,29 +50,66 @@ class HelpModule(BaseModule):
         except Exception:
             pass
 
-        text = "📖 **Uzefull Userbot - Loaded Modules**\n\n"
-        for name, mod in sorted(module_loader.loaded_modules.items()):
-            cmd_count = len(mod.commands)
-            text += f"• **{mod.name}** (`v{mod.version}`) — {mod.description} *({cmd_count} cmds)*\n"
+        loaded = module_loader.loaded_modules
+        total_modules = len(loaded)
 
-        text += f"\n💡 *Type `{prefix}help <module>` or `{prefix}help <command>` for detailed info.*"
-        await event.reply(text)
+        text = get_text("modules_header") + "\n\n"
+        for name, mod in sorted(loaded.items()):
+            canonical_cmds: list[str] = []
+            for c in mod.commands:
+                meta = registry.get_metadata(c)
+                if meta:
+                    if meta.name not in canonical_cmds:
+                        canonical_cmds.append(meta.name)
+                elif c not in canonical_cmds:
+                    canonical_cmds.append(c)
+
+            if canonical_cmds:
+                cmds_str = ", ".join(canonical_cmds) + "."
+            else:
+                cmds_str = "No commands."
+            text += f"• **{mod.name}** → {cmds_str}\n"
+
+        text += f"\n────────────────\n📦 Total modules: {total_modules}\n\n"
+        text += get_text("modules_footer", prefix=prefix)
+        await respond(event, text)
 
     async def _show_module_help(self, event: events.NewMessage.Event, mod: BaseModule) -> None:
-        text = f"📦 **Module:** `{mod.name}` (`v{mod.version}`)\n"
-        text += f"👤 **Author:** {mod.author}\n"
-        text += f"📝 **Description:** {mod.description}\n\n"
+        text = f"📦 **{mod.name}**\n\n"
+        text += f"**{get_text('author')}:** {mod.author}\n"
+        text += f"**{get_text('version')}:** {mod.version}\n"
+        text += f"**{get_text('description')}:** {mod.description}\n\n"
 
-        if not mod.commands:
+        canonical_cmds: list[str] = []
+        for c in mod.commands:
+            meta = registry.get_metadata(c)
+            if meta:
+                if meta.name not in canonical_cmds:
+                    canonical_cmds.append(meta.name)
+            elif c not in canonical_cmds:
+                canonical_cmds.append(c)
+
+        if not canonical_cmds:
             text += "*(No registered commands)*"
         else:
-            text += "⚙️ **Commands:**\n"
-            for cmd_name in mod.commands:
+            text += f"**{get_text('commands')}:**\n"
+            for cmd_name in canonical_cmds:
                 meta = registry.get_metadata(cmd_name)
                 desc = meta.description if meta else "No description"
-                text += f"• `{cmd_name}` — {desc}\n"
+                text += f"`{cmd_name}`\n{desc}\n\n"
 
-        await event.reply(text)
+        prefix = "."
+        try:
+            from userbot.core.database import SettingsService
+            prefix = await SettingsService.get_prefix()
+        except Exception:
+            pass
+
+        first_cmd = canonical_cmds[0] if canonical_cmds else mod.name.lower()
+        text += f"**{get_text('examples')}:**\n`{prefix}{first_cmd}`"
+
+        await respond(event, text)
+
 
     async def _show_command_help(self, event: events.NewMessage.Event, meta: any) -> None:
         aliases_str = ", ".join(f"`{a}`" for a in meta.aliases) if meta.aliases else "None"
@@ -88,4 +126,5 @@ class HelpModule(BaseModule):
         if meta.rate_limit:
             text += f"⏱️ **Cooldown:** `{meta.rate_limit}s`\n"
 
-        await event.reply(text)
+        await respond(event, text)
+

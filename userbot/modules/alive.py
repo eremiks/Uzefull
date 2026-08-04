@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from telethon import events
 
-from userbot.core.dispatcher import command
+from userbot.core.dispatcher import command, respond
 from userbot.modules.base import BaseModule
 
 
@@ -10,7 +10,7 @@ class AliveModule(BaseModule):
     name = "Alive"
     version = "1.0"
     author = "Userbot Framework"
-    description = "Show alive status"
+    description = "Check userbot status"
 
     def on_load(self) -> None:
         pass
@@ -18,6 +18,6 @@ class AliveModule(BaseModule):
     def on_unload(self) -> None:
         pass
 
-    @command("alive", aliases=["up"], description="Reply with alive status")
+    @command("alive", description="Check if userbot is active")
     async def alive(self, event: events.NewMessage.Event, *args: str) -> None:
-        await event.reply("✅ Userbot is online.")
+        await respond(event, "✅ Userbot is online.")

@@ -13,11 +13,15 @@ from userbot.core.scheduler import start_scheduler
 
 
 async def run() -> None:
+    from userbot.core.config import ensure_configuration, settings
+    ensure_configuration()
+
     session_dir = Path(settings.session_dir)
     session_dir.mkdir(parents=True, exist_ok=True)
 
     plugins_dir = Path(settings.plugins_dir)
     plugins_dir.mkdir(parents=True, exist_ok=True)
+
 
     logger.info("Initializing database...")
     await init_db()

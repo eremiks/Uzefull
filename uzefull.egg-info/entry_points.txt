@@ -1,0 +1,2 @@
+[console_scripts]
+uzefull = userbot.core.startup:main

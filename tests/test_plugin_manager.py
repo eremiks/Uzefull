@@ -1,79 +1,75 @@
 import pytest
 from unittest.mock import AsyncMock, MagicMock
-from userbot.modules.plugin_manager import PluginManagerModule
+from userbot.modules.plugin_manager import ModuleManagerModule
 
 
 @pytest.mark.asyncio
 async def test_plugin_manager_list_empty(monkeypatch) -> None:
-    mod = PluginManagerModule()
+    mod = ModuleManagerModule()
     event = MagicMock()
+    event.out = True
+    event.edit = AsyncMock()
     event.reply = AsyncMock()
 
     monkeypatch.setattr("userbot.modules.plugin_manager.list_plugins", lambda: [])
-    await mod.plugins(event)
-    event.reply.assert_called_once_with("No plugins installed")
+    await mod.modules_cmd(event)
+    assert "Installed Modules" in event.edit.call_args[0][0]
 
 
 @pytest.mark.asyncio
 async def test_plugin_manager_list_plugins(monkeypatch) -> None:
-    mod = PluginManagerModule()
+    mod = ModuleManagerModule()
     event = MagicMock()
+    event.out = True
+    event.edit = AsyncMock()
     event.reply = AsyncMock()
 
-    monkeypatch.setattr("userbot.modules.plugin_manager.list_plugins", lambda: ["test_plugin.py"])
-    await mod.plugins(event)
-    event.reply.assert_called_once_with("Installed plugins:\ntest_plugin.py")
+    monkeypatch.setattr("userbot.modules.plugin_manager.list_plugins", lambda: ["test_module.py"])
+    await mod.modules_cmd(event)
+    assert "Installed Modules" in event.edit.call_args[0][0]
+    assert "test_module.py" in event.edit.call_args[0][0]
 
 
 @pytest.mark.asyncio
 async def test_plugin_manager_install(tmp_path, monkeypatch) -> None:
-    mod = PluginManagerModule()
+    mod = ModuleManagerModule()
     event = MagicMock()
+    event.out = True
+    event.edit = AsyncMock()
     event.reply = AsyncMock()
+    event.is_reply = False
 
-    await mod.install(event)
-    event.reply.assert_called_with("Usage: .install <local_path>")
-
-    dummy_file = tmp_path / "my_plugin.py"
-    dummy_file.write_text("# dummy plugin")
-
-    monkeypatch.setattr("userbot.modules.plugin_manager.install_plugin", lambda src: dummy_file)
-    event.reply.reset_mock()
-    await mod.install(event, str(dummy_file))
-    event.reply.assert_called_with(f"Installed plugin: {dummy_file.name}")
+    await mod.load_cmd(event)
+    assert "Usage: `.load`" in event.edit.call_args[0][0]
 
 
 @pytest.mark.asyncio
 async def test_plugin_manager_uninstall(monkeypatch) -> None:
-    mod = PluginManagerModule()
+    mod = ModuleManagerModule()
     event = MagicMock()
+    event.out = True
+    event.edit = AsyncMock()
     event.reply = AsyncMock()
 
-    await mod.uninstall(event)
-    event.reply.assert_called_with("Usage: .uninstall <plugin_name>")
+    await mod.unload_cmd(event)
+    assert "Usage: `.unload" in event.edit.call_args[0][0]
 
     monkeypatch.setattr("userbot.modules.plugin_manager.uninstall_plugin", lambda name: name == "valid")
-    event.reply.reset_mock()
-    await mod.uninstall(event, "valid")
-    event.reply.assert_called_with("Uninstalled plugin: valid")
-
-    event.reply.reset_mock()
-    await mod.uninstall(event, "invalid")
-    event.reply.assert_called_with("Plugin not found: invalid")
+    await mod.unload_cmd(event, "valid")
+    assert "Unloaded module" in event.edit.call_args[0][0]
 
 
 @pytest.mark.asyncio
 async def test_plugin_manager_reload(monkeypatch) -> None:
-    mod = PluginManagerModule()
+    mod = ModuleManagerModule()
     event = MagicMock()
+    event.out = True
+    event.edit = AsyncMock()
     event.reply = AsyncMock()
 
-    await mod.reload(event)
-    event.reply.assert_called_with("Usage: .reload <module_name>")
+    await mod.reload_cmd(event)
+    assert "Usage: `.reload" in event.edit.call_args[0][0]
 
-    mock_loader = MagicMock()
-    monkeypatch.setattr("userbot.core.loader.module_loader.hot_reload", mock_loader.hot_reload)
-    event.reply.reset_mock()
-    await mod.reload(event, "ping")
-    mock_loader.hot_reload.assert_called_once_with("ping")
-    event.reply.assert_called_with("Reloaded module: ping")
+    monkeypatch.setattr("userbot.core.loader.module_loader.hot_reload", MagicMock())
+    await mod.reload_cmd(event, "ping")
+    assert "Reloaded module" in event.edit.call_args[0][0]

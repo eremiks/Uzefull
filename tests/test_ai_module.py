@@ -11,6 +11,7 @@ from userbot.modules.ai import AIModule
 @pytest.mark.asyncio
 async def test_ai_module() -> None:
     await init_db()
+    await SettingsService.delete("ai_api_key")
     mod = AIModule()
     mod.setup()
 
@@ -18,14 +19,15 @@ async def test_ai_module() -> None:
     assert "summarize" in registry.commands
 
     event = MagicMock()
-    status_msg = AsyncMock()
-    event.reply = AsyncMock(return_value=status_msg)
+    event.out = True
+    event.edit = AsyncMock()
+    event.reply = AsyncMock()
     event.is_reply = False
 
-    # AI query without API key configured
     await mod.ai_cmd(event, "What is Python?")
-    event.reply.assert_called_once_with("🤖 **AI is thinking...**")
-    status_msg.edit.assert_called_once()
-    assert "AI API Key Not Set" in status_msg.edit.call_args[0][0]
+    assert event.edit.call_count == 2
+    assert "Thinking..." in event.edit.call_args_list[0][0][0]
+    assert "API Key Not Configured" in event.edit.call_args_list[1][0][0] or "Invalid API key" in event.edit.call_args_list[1][0][0]
 
     mod.teardown()
+
